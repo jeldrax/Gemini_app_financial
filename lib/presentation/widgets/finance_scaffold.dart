@@ -4,29 +4,30 @@ import 'package:gemini_app/infrastructure/models/finance_models.dart';
 import 'package:gemini_app/presentation/providers/finance/finance_template_provider.dart';
 import 'package:go_router/go_router.dart';
 
-/// Pestañas disponibles en la barra inferior
-enum HermesNavTab {
+/// Pestañas disponibles en la barra inferior compartida de las pantallas financieras.
+enum FinanceNavTab {
   dashboard('/dashboard', 'Dashboard'),
   movements('/transactions', 'Movimientos'),
   security('/settings', 'Seguridad');
 
   final String route;
   final String label;
-  const HermesNavTab(this.route, this.label);
+  const FinanceNavTab(this.route, this.label);
 }
 
-/// Contenedor  compartido por Dashboard, Movimientos y Seguridad 
-class HermesScaffold extends ConsumerWidget {
-  final HermesNavTab activeTab;
+/// Contenedor base compartido por Dashboard, Movimientos y Seguridad (barra superior y barra inferior).
+/// Hereda el Dark Mode de `AppTheme` y solo aplica los acentos de color necesarios.
+class FinanceScaffold extends ConsumerWidget {
+  final FinanceNavTab activeTab;
   final Widget child;
 
-  const HermesScaffold({
+  const FinanceScaffold({
     super.key,
     required this.activeTab,
     required this.child,
   });
 
-  void _navigateToTab(BuildContext context, HermesNavTab target) {
+  void _navigateToTab(BuildContext context, FinanceNavTab target) {
     if (target == activeTab) return;
     context.pushReplacement(target.route);
   }
@@ -44,7 +45,7 @@ class HermesScaffold extends ConsumerWidget {
         automaticallyImplyLeading: false,
         titleSpacing: 16,
         title: Text(
-          'HERMES ${budgetConfig.compactSplitLabel}',
+          'FINANZAS ${budgetConfig.compactSplitLabel}',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
@@ -57,18 +58,18 @@ class HermesScaffold extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 16),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: () => _navigateToTab(context, HermesNavTab.security),
+              onTap: () => _navigateToTab(context, FinanceNavTab.security),
               child: Container(
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: activeTab == HermesNavTab.security
-                      ? HermesAccentColors.primaryBlue.withValues(alpha: 0.2)
-                      : HermesAccentColors.primaryBlueStrong,
+                  color: activeTab == FinanceNavTab.security
+                      ? FinanceAccentColors.primaryBlue.withValues(alpha: 0.2)
+                      : FinanceAccentColors.primaryBlueStrong,
                   border: Border.all(
-                    color: HermesAccentColors.primaryBlue.withValues(
-                      alpha: activeTab == HermesNavTab.security ? 0.5 : 0.35,
+                    color: FinanceAccentColors.primaryBlue.withValues(
+                      alpha: activeTab == FinanceNavTab.security ? 0.5 : 0.35,
                     ),
                     width: 1.5,
                   ),
@@ -76,8 +77,8 @@ class HermesScaffold extends ConsumerWidget {
                 child: Icon(
                   Icons.person_outline_rounded,
                   size: 18,
-                  color: activeTab == HermesNavTab.security
-                      ? HermesAccentColors.primaryBlue
+                  color: activeTab == FinanceNavTab.security
+                      ? FinanceAccentColors.primaryBlue
                       : Colors.white,
                 ),
               ),
@@ -122,28 +123,28 @@ class HermesScaffold extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _BottomNavItem(
-                  icon: activeTab == HermesNavTab.dashboard
+                  icon: activeTab == FinanceNavTab.dashboard
                       ? Icons.pie_chart_rounded
                       : Icons.pie_chart_outline_rounded,
-                  label: HermesNavTab.dashboard.label,
-                  selected: activeTab == HermesNavTab.dashboard,
-                  onTap: () => _navigateToTab(context, HermesNavTab.dashboard),
+                  label: FinanceNavTab.dashboard.label,
+                  selected: activeTab == FinanceNavTab.dashboard,
+                  onTap: () => _navigateToTab(context, FinanceNavTab.dashboard),
                 ),
                 _BottomNavItem(
-                  icon: activeTab == HermesNavTab.movements
+                  icon: activeTab == FinanceNavTab.movements
                       ? Icons.receipt_long_rounded
                       : Icons.receipt_long_outlined,
-                  label: HermesNavTab.movements.label,
-                  selected: activeTab == HermesNavTab.movements,
-                  onTap: () => _navigateToTab(context, HermesNavTab.movements),
+                  label: FinanceNavTab.movements.label,
+                  selected: activeTab == FinanceNavTab.movements,
+                  onTap: () => _navigateToTab(context, FinanceNavTab.movements),
                 ),
                 _BottomNavItem(
-                  icon: activeTab == HermesNavTab.security
+                  icon: activeTab == FinanceNavTab.security
                       ? Icons.shield_rounded
                       : Icons.shield_outlined,
-                  label: HermesNavTab.security.label,
-                  selected: activeTab == HermesNavTab.security,
-                  onTap: () => _navigateToTab(context, HermesNavTab.security),
+                  label: FinanceNavTab.security.label,
+                  selected: activeTab == FinanceNavTab.security,
+                  onTap: () => _navigateToTab(context, FinanceNavTab.security),
                 ),
               ],
             ),
@@ -171,7 +172,7 @@ class _BottomNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final Color foreground = selected
-        ? HermesAccentColors.primaryBlue
+        ? FinanceAccentColors.primaryBlue
         : colorScheme.onSurfaceVariant;
 
     return Expanded(
@@ -197,13 +198,13 @@ class _BottomNavItem extends StatelessWidget {
   }
 }
 
-/// Tarjeta reutilizable con bordes redondeados
-class HermesCard extends StatelessWidget {
+/// Tarjeta reutilizable con bordes redondeados y color de superficie heredado del Dark Mode de `AppTheme`.
+class FinanceCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? borderColor;
 
-  const HermesCard({
+  const FinanceCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),

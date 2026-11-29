@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gemini_app/infrastructure/models/finance_models.dart';
 import 'package:gemini_app/presentation/providers/finance/finance_template_provider.dart';
-import 'package:gemini_app/presentation/widgets/hermes_scaffold.dart';
+import 'package:gemini_app/presentation/widgets/finance_scaffold.dart';
 import 'package:gemini_app/presentation/widgets/transaction_list_tile.dart';
 
 //Los porcentajes de categoría y el historial filtrado se actualizan automáticamente desde Riverpod
@@ -73,8 +73,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final activeFilter = ref.watch(transactionFilterProvider);
     final filteredTransactions = ref.watch(filteredTransactionsProvider);
 
-    return HermesScaffold(
-      activeTab: HermesNavTab.movements,
+    return FinanceScaffold(
+      activeTab: FinanceNavTab.movements,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -99,8 +99,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           const SizedBox(height: 20),
 
           // 1. Captura Rápida con IA (Voz o Texto Libre)
-          HermesCard(
-            borderColor: HermesAccentColors.primaryBlue.withValues(alpha: 0.38),
+          FinanceCard(
+            borderColor: FinanceAccentColors.primaryBlue.withValues(alpha: 0.38),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -108,7 +108,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Material(
-                      color: HermesAccentColors.primaryBlue,
+                      color: FinanceAccentColors.primaryBlue,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
@@ -164,7 +164,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     prefixIcon: const Icon(
                       Icons.auto_awesome_rounded,
                       size: 20,
-                      color: HermesAccentColors.primaryBlue,
+                      color: FinanceAccentColors.primaryBlue,
                     ),
                   ),
                 ),
@@ -176,7 +176,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       'Análisis con Gemini pendiente de conectar al backend.',
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: HermesAccentColors.primaryBlue,
+                      backgroundColor: FinanceAccentColors.primaryBlue,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -199,7 +199,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           const SizedBox(height: 18),
 
           // 2. Registro Manual Exacto
-          HermesCard(
+          FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -222,7 +222,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       child: const Icon(
                         Icons.edit_note_rounded,
                         size: 20,
-                        color: HermesAccentColors.primaryBlue,
+                        color: FinanceAccentColors.primaryBlue,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -257,8 +257,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           label: 'Egreso (Gasto)',
                           icon: Icons.arrow_downward_rounded,
                           selected: _selectedType == TransactionType.egreso,
-                          activeBackground: HermesAccentColors.expenseActiveBg,
-                          activeForeground: HermesAccentColors.expenseActiveText,
+                          activeBackground: FinanceAccentColors.expenseActiveBg,
+                          activeForeground: FinanceAccentColors.expenseActiveText,
                           onTap: () => setState(
                             () => _selectedType = TransactionType.egreso,
                           ),
@@ -270,10 +270,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           label: 'Ingreso',
                           icon: Icons.arrow_upward_rounded,
                           selected: _selectedType == TransactionType.ingreso,
-                          activeBackground: HermesAccentColors.primaryBlue
+                          activeBackground: FinanceAccentColors.primaryBlue
                               .withValues(alpha: 0.25),
-                          activeForeground: HermesAccentColors.primaryBlue,
-                          activeBorderColor: HermesAccentColors.primaryBlue,
+                          activeForeground: FinanceAccentColors.primaryBlue,
+                          activeBorderColor: FinanceAccentColors.primaryBlue,
                           onTap: () => setState(
                             () => _selectedType = TransactionType.ingreso,
                           ),
@@ -422,7 +422,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       'Guardado pendiente de conectar con la base de datos.',
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: HermesAccentColors.primaryBlue,
+                      backgroundColor: FinanceAccentColors.primaryBlue,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -484,7 +484,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
           const SizedBox(height: 12),
           if (filteredTransactions.isEmpty)
-            HermesCard(
+            FinanceCard(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
               child: Column(
                 children: [
@@ -522,7 +522,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               ),
             )
           else
-            HermesCard(
+            FinanceCard(
               padding: EdgeInsets.zero,
               child: ListView.separated(
                 shrinkWrap: true,
@@ -578,7 +578,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       focusedBorder: const OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(
-          color: HermesAccentColors.primaryBlue,
+          color: FinanceAccentColors.primaryBlue,
           width: 1.4,
         ),
       ),
@@ -673,12 +673,12 @@ class _SelectablePillChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
           color: selected
-              ? HermesAccentColors.primaryBlue.withValues(alpha: 0.2)
+              ? FinanceAccentColors.primaryBlue.withValues(alpha: 0.2)
               : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
-                ? HermesAccentColors.primaryBlue
+                ? FinanceAccentColors.primaryBlue
                 : colorScheme.outlineVariant.withValues(alpha: 0.45),
           ),
         ),
@@ -689,7 +689,7 @@ class _SelectablePillChip extends StatelessWidget {
               Icon(
                 selectedIcon,
                 size: 16,
-                color: HermesAccentColors.primaryBlue,
+                color: FinanceAccentColors.primaryBlue,
               ),
               const SizedBox(width: 6),
             ],
@@ -733,12 +733,12 @@ class _HistoryFilterChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
           color: selected
-              ? HermesAccentColors.primaryBlue
+              ? FinanceAccentColors.primaryBlue
               : colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
-                ? HermesAccentColors.primaryBlue
+                ? FinanceAccentColors.primaryBlue
                 : colorScheme.outlineVariant.withValues(alpha: 0.45),
           ),
         ),

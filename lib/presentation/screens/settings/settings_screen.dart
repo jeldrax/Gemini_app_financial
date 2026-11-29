@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gemini_app/infrastructure/models/finance_models.dart';
 import 'package:gemini_app/presentation/providers/finance/finance_template_provider.dart';
-import 'package:gemini_app/presentation/widgets/hermes_scaffold.dart';
+import 'package:gemini_app/presentation/widgets/finance_scaffold.dart';
 
 
 // Lee el presupuesto base y los porcentajes (50/30/20) desde Riverpod y recalcula la vista previa en vivo.
@@ -142,8 +142,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: HermesAccentColors.expenseActiveBg,
-              foregroundColor: HermesAccentColors.expenseActiveText,
+              backgroundColor: FinanceAccentColors.expenseActiveBg,
+              foregroundColor: FinanceAccentColors.expenseActiveText,
             ),
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Cerrar sesión'),
@@ -188,8 +188,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final int totalPct = needsPct + wantsPct + savingsPct;
     final bool validSum = totalPct == 100;
 
-    return HermesScaffold(
-      activeTab: HermesNavTab.security,
+    return FinanceScaffold(
+      activeTab: FinanceNavTab.security,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -215,7 +215,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 20),
 
           // Tarjeta 1: Conectividad Privada Tailscale (Zero-Trust)
-          HermesCard(
+          FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -253,7 +253,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         text: 'Env.apiUrl',
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          color: HermesAccentColors.skyHighlight,
+                          color: FinanceAccentColors.skyHighlight,
                         ),
                       ),
                       TextSpan(text: ' y '),
@@ -261,7 +261,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         text: 'Env.apiToken',
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          color: HermesAccentColors.skyHighlight,
+                          color: FinanceAccentColors.skyHighlight,
                         ),
                       ),
                       TextSpan(text: ').'),
@@ -281,7 +281,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           style: OutlinedButton.styleFrom(
                             backgroundColor: colorScheme.surfaceContainerHighest
                                 .withValues(alpha: 0.35),
-                            foregroundColor: HermesAccentColors.primaryBlue,
+                            foregroundColor: FinanceAccentColors.primaryBlue,
                             side: BorderSide(
                               color: colorScheme.outlineVariant.withValues(
                                 alpha: 0.5,
@@ -311,12 +311,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         height: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: HermesAccentColors.primaryBlue.withValues(
+                          color: FinanceAccentColors.primaryBlue.withValues(
                             alpha: 0.16,
                           ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: HermesAccentColors.primaryBlue.withValues(
+                            color: FinanceAccentColors.primaryBlue.withValues(
                               alpha: 0.4,
                             ),
                           ),
@@ -327,7 +327,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             const Icon(
                               Icons.check_circle_rounded,
                               size: 18,
-                              color: HermesAccentColors.primaryBlue,
+                              color: FinanceAccentColors.primaryBlue,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -335,7 +335,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: HermesAccentColors.primaryBlue,
+                                color: FinanceAccentColors.primaryBlue,
                               ),
                             ),
                           ],
@@ -350,7 +350,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 18),
 
           // Tarjeta 2: Presupuesto Mensual Base (Regla 50/30/20 configurable)
-          HermesCard(
+          FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -374,7 +374,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         () => _showPercentEditor = !_showPercentEditor,
                       ),
                       style: TextButton.styleFrom(
-                        foregroundColor: HermesAccentColors.primaryBlue,
+                        foregroundColor: FinanceAccentColors.primaryBlue,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
@@ -472,7 +472,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(
-                        color: HermesAccentColors.primaryBlue,
+                        color: FinanceAccentColors.primaryBlue,
                         width: 1.4,
                       ),
                     ),
@@ -519,7 +519,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             : Icons.error_outline_rounded,
                         size: 14,
                         color: validSum
-                            ? HermesAccentColors.savingsEmerald
+                            ? FinanceAccentColors.savingsEmerald
                             : colorScheme.error,
                       ),
                       const SizedBox(width: 4),
@@ -531,7 +531,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: validSum
-                              ? HermesAccentColors.savingsEmerald
+                              ? FinanceAccentColors.savingsEmerald
                               : colorScheme.error,
                         ),
                       ),
@@ -583,7 +583,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ? () => _applyTemplateBudget(config)
                         : null,
                     style: FilledButton.styleFrom(
-                      backgroundColor: HermesAccentColors.primaryBlue,
+                      backgroundColor: FinanceAccentColors.primaryBlue,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -606,7 +606,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 18),
 
           // Tarjeta 3: Arquitectura Aislada y Anti-Explotación de IA
-          HermesCard(
+          FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -659,12 +659,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: OutlinedButton.icon(
               onPressed: _signingOut ? null : _confirmAndSignOut,
               style: OutlinedButton.styleFrom(
-                backgroundColor: HermesAccentColors.offlineBannerBg.withValues(
+                backgroundColor: FinanceAccentColors.offlineBannerBg.withValues(
                   alpha: 0.55,
                 ),
-                foregroundColor: HermesAccentColors.offlineBannerText,
+                foregroundColor: FinanceAccentColors.offlineBannerText,
                 side: BorderSide(
-                  color: HermesAccentColors.offlineBannerBorder.withValues(
+                  color: FinanceAccentColors.offlineBannerBorder.withValues(
                     alpha: 0.45,
                   ),
                 ),
@@ -678,7 +678,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.2,
-                        color: HermesAccentColors.offlineBannerText,
+                        color: FinanceAccentColors.offlineBannerText,
                       ),
                     )
                   : const Icon(Icons.logout_rounded, size: 20),
@@ -708,13 +708,13 @@ class _CardIconBadge extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: HermesAccentColors.primaryBlue.withValues(alpha: 0.16),
+        color: FinanceAccentColors.primaryBlue.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: HermesAccentColors.primaryBlue.withValues(alpha: 0.32),
+          color: FinanceAccentColors.primaryBlue.withValues(alpha: 0.32),
         ),
       ),
-      child: Icon(icon, size: 21, color: HermesAccentColors.primaryBlue),
+      child: Icon(icon, size: 21, color: FinanceAccentColors.primaryBlue),
     );
   }
 }
@@ -793,7 +793,7 @@ class _PercentMiniField extends StatelessWidget {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(
-                color: HermesAccentColors.primaryBlue,
+                color: FinanceAccentColors.primaryBlue,
                 width: 1.4,
               ),
             ),
@@ -824,12 +824,12 @@ class _BudgetPreviewBox extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: highlighted
-            ? HermesAccentColors.primaryBlue.withValues(alpha: 0.12)
+            ? FinanceAccentColors.primaryBlue.withValues(alpha: 0.12)
             : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: highlighted
-              ? HermesAccentColors.primaryBlue.withValues(alpha: 0.5)
+              ? FinanceAccentColors.primaryBlue.withValues(alpha: 0.5)
               : colorScheme.outlineVariant.withValues(alpha: 0.4),
         ),
       ),
@@ -846,7 +846,7 @@ class _BudgetPreviewBox extends StatelessWidget {
               height: 1.25,
               fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
               color: highlighted
-                  ? HermesAccentColors.primaryBlue
+                  ? FinanceAccentColors.primaryBlue
                   : colorScheme.onSurfaceVariant,
             ),
           ),
@@ -860,7 +860,7 @@ class _BudgetPreviewBox extends StatelessWidget {
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
                 color: highlighted
-                    ? HermesAccentColors.primaryBlue
+                    ? FinanceAccentColors.primaryBlue
                     : colorScheme.onSurface,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -896,12 +896,12 @@ class _SecurityBulletRow extends StatelessWidget {
           margin: const EdgeInsets.only(top: 1),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: HermesAccentColors.primaryBlue.withValues(alpha: 0.15),
+            color: FinanceAccentColors.primaryBlue.withValues(alpha: 0.15),
             border: Border.all(
-              color: HermesAccentColors.primaryBlue.withValues(alpha: 0.35),
+              color: FinanceAccentColors.primaryBlue.withValues(alpha: 0.35),
             ),
           ),
-          child: Icon(icon, size: 15, color: HermesAccentColors.primaryBlue),
+          child: Icon(icon, size: 15, color: FinanceAccentColors.primaryBlue),
         ),
         const SizedBox(width: 10),
         Expanded(

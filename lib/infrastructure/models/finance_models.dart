@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 //================ ARCHIVO DE FORMATEO DE DATOS CAMBIANTE====================
 
 /// Acentos emanticos de colores y se aplican por encima de darkMode `AppTheme`.
-abstract final class HermesAccentColors {
+abstract final class FinanceAccentColors {
   static const Color primaryBlue = Color(0xFF3B82F6);
   static const Color primaryBlueStrong = Color(0xFF2563EB);
   static const Color skyHighlight = Color(0xFF38BDF8);
@@ -51,21 +51,21 @@ enum BudgetCategory {
     shortLabel: 'Nec.',
     subtitle: 'Vivienda, servicios y despensa',
     icon: Icons.home_outlined,
-    accentColor: HermesAccentColors.needsBlue,
+    accentColor: FinanceAccentColors.needsBlue,
   ),
   gustos(
     title: 'Gustos',
     shortLabel: 'Gustos',
     subtitle: 'Salidas, suscripciones y ocio',
     icon: Icons.local_fire_department_outlined,
-    accentColor: HermesAccentColors.wantsAmber,
+    accentColor: FinanceAccentColors.wantsAmber,
   ),
   ahorro(
     title: 'Ahorro',
     shortLabel: 'Ahorro',
     subtitle: 'Fondo de emergencia e inversión',
     icon: Icons.savings_outlined,
-    accentColor: HermesAccentColors.savingsEmerald,
+    accentColor: FinanceAccentColors.savingsEmerald,
   );
 
   final String title;

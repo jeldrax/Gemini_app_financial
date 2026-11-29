@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gemini_app/infrastructure/models/finance_models.dart';
 import 'package:gemini_app/presentation/providers/finance/finance_template_provider.dart';
-import 'package:gemini_app/presentation/widgets/hermes_scaffold.dart';
+import 'package:gemini_app/presentation/widgets/finance_scaffold.dart';
 import 'package:gemini_app/presentation/widgets/transaction_list_tile.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,8 +25,8 @@ class DashboardScreen extends ConsumerWidget {
     final connection = ref.watch(connectionStatusProvider);
     final transactions = ref.watch(transactionsProvider);
 
-    return HermesScaffold(
-      activeTab: HermesNavTab.dashboard,
+    return FinanceScaffold(
+      activeTab: FinanceNavTab.dashboard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -62,7 +62,7 @@ class DashboardScreen extends ConsumerWidget {
               TextButton.icon(
                 onPressed: () => context.pushReplacement('/transactions'),
                 style: TextButton.styleFrom(
-                  foregroundColor: HermesAccentColors.primaryBlue,
+                  foregroundColor: FinanceAccentColors.primaryBlue,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 4,
@@ -85,7 +85,7 @@ class DashboardScreen extends ConsumerWidget {
               onAddPressed: () => context.pushReplacement('/transactions'),
             )
           else
-            HermesCard(
+            FinanceCard(
               padding: EdgeInsets.zero,
               child: ListView.separated(
                 shrinkWrap: true,
@@ -123,10 +123,10 @@ class _OfflineStatusBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: HermesAccentColors.offlineBannerBg,
+        color: FinanceAccentColors.offlineBannerBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: HermesAccentColors.offlineBannerBorder.withValues(alpha: 0.35),
+          color: FinanceAccentColors.offlineBannerBorder.withValues(alpha: 0.35),
         ),
       ),
       child: Row(
@@ -134,7 +134,7 @@ class _OfflineStatusBanner extends StatelessWidget {
           const Icon(
             Icons.cloud_off_rounded,
             size: 20,
-            color: HermesAccentColors.offlineBannerIcon,
+            color: FinanceAccentColors.offlineBannerIcon,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -144,7 +144,7 @@ class _OfflineStatusBanner extends StatelessWidget {
                 fontSize: 12.5,
                 height: 1.3,
                 fontWeight: FontWeight.w500,
-                color: HermesAccentColors.offlineBannerText,
+                color: FinanceAccentColors.offlineBannerText,
               ),
             ),
           ),
@@ -153,9 +153,9 @@ class _OfflineStatusBanner extends StatelessWidget {
             onPressed: isSyncing ? null : onSyncPressed,
             style: OutlinedButton.styleFrom(
               backgroundColor: Colors.black.withValues(alpha: 0.28),
-              foregroundColor: HermesAccentColors.offlineBannerText,
+              foregroundColor: FinanceAccentColors.offlineBannerText,
               side: BorderSide(
-                color: HermesAccentColors.offlineBannerBorder.withValues(
+                color: FinanceAccentColors.offlineBannerBorder.withValues(
                   alpha: 0.35,
                 ),
               ),
@@ -192,7 +192,7 @@ class _HeroBalanceCard extends StatelessWidget {
     final config = summary.config;
     final int freePercent = (summary.freeRatio * 100).round();
 
-    return HermesCard(
+    return FinanceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -265,7 +265,7 @@ class _HeroBalanceCard extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onRegisterPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: HermesAccentColors.primaryBlueStrong,
+                backgroundColor: FinanceAccentColors.primaryBlueStrong,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -297,7 +297,7 @@ class _HeroBalanceCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: HermesAccentColors.primaryBlue,
+                  color: FinanceAccentColors.primaryBlue,
                 ),
               ),
             ],
@@ -413,7 +413,7 @@ class _CategoryBreakdownCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final Color accent = item.category.accentColor;
 
-    return HermesCard(
+    return FinanceCard(
       child: Column(
         children: [
           Row(
@@ -543,7 +543,7 @@ class _EmptyMovementsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return HermesCard(
+    return FinanceCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
         children: [
@@ -562,7 +562,7 @@ class _EmptyMovementsCard extends StatelessWidget {
             child: const Icon(
               Icons.receipt_long_outlined,
               size: 24,
-              color: HermesAccentColors.primaryBlue,
+              color: FinanceAccentColors.primaryBlue,
             ),
           ),
           const SizedBox(height: 12),
@@ -592,7 +592,7 @@ class _EmptyMovementsCard extends StatelessWidget {
               backgroundColor: colorScheme.surfaceContainerHighest.withValues(
                 alpha: 0.35,
               ),
-              foregroundColor: HermesAccentColors.primaryBlue,
+              foregroundColor: FinanceAccentColors.primaryBlue,
               side: BorderSide(
                 color: colorScheme.outlineVariant.withValues(alpha: 0.55),
               ),

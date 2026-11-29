@@ -26,8 +26,8 @@ class TransactionListTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final bool isExpense = item.type.isExpense;
     final Color amountColor = isExpense
-        ? HermesAccentColors.offlineBannerIcon
-        : HermesAccentColors.savingsEmerald;
+        ? FinanceAccentColors.offlineBannerIcon
+        : FinanceAccentColors.savingsEmerald;
     final String sign = isExpense ? '-' : '+';
 
     return Padding(
