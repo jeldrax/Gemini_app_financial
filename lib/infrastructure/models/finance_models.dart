@@ -181,7 +181,7 @@ class CategoryBudgetSummary {
       : (netSpentAmount / allocatedAmount).clamp(0.0, 1.0);
 }
 
-/// Representa un movimiento individual (gasto o ingreso) listo para recibir registros del backend/BD.
+// un movimiento individual (gasto o ingreso) formateado para backend/BD.
 class TransactionItem {
   final String id;
   final double amount;
