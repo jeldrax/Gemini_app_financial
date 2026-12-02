@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-/// Línea divisoria horizontal con texto centrado (`o`) para separar el acceso con correo del acceso con Google.
-/// Toma los colores automáticamente de tu tema oscuro (`AppTheme`).
+// divisor horizontal con texto "o"
 class AuthOrDivider extends StatelessWidget {
   final String label;
 
@@ -47,8 +46,7 @@ class AuthOrDivider extends StatelessWidget {
   }
 }
 
-/// Botón secundario en forma de píldora para iniciar sesión o registrarse con Google.
-/// Mantiene el Dark Mode de `AppTheme` y usa el ícono oficial de Google desde Font Awesome.
+// boton de acceso con google
 class GoogleAuthButton extends StatelessWidget {
   final String label;
   final bool isLoading;

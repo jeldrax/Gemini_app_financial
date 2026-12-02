@@ -4,7 +4,7 @@ import 'package:gemini_app/infrastructure/models/finance_models.dart';
 import 'package:gemini_app/presentation/providers/finance/finance_template_provider.dart';
 import 'package:go_router/go_router.dart';
 
-/// Pestañas disponibles en la barra inferior compartida de las pantallas financieras.
+// pestanas de la barra inferior
 enum FinanceNavTab {
   dashboard('/dashboard', 'Dashboard'),
   movements('/transactions', 'Movimientos'),
@@ -15,8 +15,7 @@ enum FinanceNavTab {
   const FinanceNavTab(this.route, this.label);
 }
 
-/// Contenedor base compartido por Dashboard, Movimientos y Seguridad (barra superior y barra inferior).
-/// Hereda el Dark Mode de `AppTheme` y solo aplica los acentos de color necesarios.
+// estructura base con barra superior e inferior
 class FinanceScaffold extends ConsumerWidget {
   final FinanceNavTab activeTab;
   final Widget child;
@@ -198,7 +197,7 @@ class _BottomNavItem extends StatelessWidget {
   }
 }
 
-/// Tarjeta reutilizable con bordes redondeados y color de superficie heredado del Dark Mode de `AppTheme`.
+// tarjeta base redondeada
 class FinanceCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;

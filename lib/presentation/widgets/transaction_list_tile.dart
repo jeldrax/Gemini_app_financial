@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gemini_app/infrastructure/models/finance_models.dart';
 
-/// Fila reutilizable que muestra un movimiento individual (ícono, concepto, fecha y monto)
+// fila de movimiento individual
 
 class TransactionListTile extends StatelessWidget {
   final TransactionItem item;
