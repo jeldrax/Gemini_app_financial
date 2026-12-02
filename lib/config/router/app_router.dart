@@ -4,8 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gemini_app/presentation/providers/auth/auth_provider.dart';
-import 'package:gemini_app/presentation/screens/basic_prompt/basic_prompt_screen.dart';
 import 'package:gemini_app/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:gemini_app/presentation/screens/login/login_screen.dart';
 import 'package:gemini_app/presentation/screens/login/signup_screen.dart';
@@ -24,8 +22,6 @@ class _AuthRouterRefreshNotifier extends ChangeNotifier {
     }
   }
 
-  void triggerRefresh() => notifyListeners();
-
   @override
   void dispose() {
     _authSubscription?.cancel();
@@ -36,11 +32,6 @@ class _AuthRouterRefreshNotifier extends ChangeNotifier {
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _AuthRouterRefreshNotifier();
 
-  ref.listen<bool>(
-    authRedirectHoldProvider,
-    (_, _) => refreshNotifier.triggerRefresh(),
-  );
-
   final router = GoRouter(
     initialLocation: '/dashboard',
     refreshListenable: refreshNotifier,
@@ -49,21 +40,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAuthRoute = location == '/login' || location == '/signup';
       final isLoggedIn =
           Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null;
-      final holdRedirect = ref.read(authRedirectHoldProvider);
 
       if (!isLoggedIn && !isAuthRoute) {
         return '/login';
       }
-      if (isLoggedIn && (isAuthRoute || location == '/') && !holdRedirect) {
+      if (isLoggedIn && (isAuthRoute || location == '/')) {
         return '/dashboard';
       }
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/basic-prompt',
-        builder: (context, state) => const BasicPromptScreen(),
-      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/signup',

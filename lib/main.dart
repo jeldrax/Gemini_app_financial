@@ -204,7 +204,7 @@ class _GeminiAppState extends ConsumerState<GeminiApp>
         // superpone el candado sobre cualquier pantalla
         return Stack(
           children: [
-            if (child != null) child,
+            ?child, // if (child != null) child,
             if (_hasSession && _isLocked)
               Positioned.fill(
                 child: BiometricLockView(
