@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-//================ ARCHIVO DE FORMATEO DE DATOS CAMBIANTE====================
-
-/// Acentos emanticos de colores y se aplican por encima de darkMode `AppTheme`.
 abstract final class FinanceAccentColors {
   static const Color primaryBlue = Color(0xFF3B82F6);
   static const Color primaryBlueStrong = Color(0xFF2563EB);
@@ -21,7 +18,7 @@ abstract final class FinanceAccentColors {
   static const Color expenseActiveText = Color(0xFFFECACA);
 }
 
-/// Convierte un número a texto de dinero con comas y signo de pesos (por ejemplo: `$2,400.00` o `$1,200`).
+/// formateo de numeros a $1,2234.23
 String formatCurrency(double value, {int decimals = 2}) {
   final bool isNegative = value < 0;
   final String fixed = value.abs().toStringAsFixed(decimals);
@@ -44,7 +41,7 @@ String formatCurrency(double value, {int decimals = 2}) {
   return '${isNegative ? '-' : ''}\$$formatted';
 }
 
-/// Categorías fijas del presupuesto (Necesidades, Gustos y Ahorro) junto con su ícono, texto y color.
+/// categorias del presupuesto
 enum BudgetCategory {
   necesidades(
     title: 'Necesidades',
@@ -81,9 +78,22 @@ enum BudgetCategory {
     required this.icon,
     required this.accentColor,
   });
+
+  // cenversion de string a enum para backend
+  static BudgetCategory fromBackend(String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'gustos':
+        return BudgetCategory.gustos;
+      case 'ahorro':
+        return BudgetCategory.ahorro;
+      case 'necesidades':
+      default:
+        return BudgetCategory.necesidades;
+    }
+  }
 }
 
-/// Define si un movimiento saca dinero (`egreso`) o mete dinero (`ingreso`).
+// si  n movimiento es:
 enum TransactionType {
   egreso('Egreso (Gasto)'),
   ingreso('Ingreso');
@@ -92,9 +102,19 @@ enum TransactionType {
   const TransactionType(this.label);
 
   bool get isExpense => this == TransactionType.egreso;
+
+  // exacto para el backend
+  String get backendValue => isExpense ? 'Gasto' : 'Ingreso';
+
+  // texto del backend a TransactionType
+  static TransactionType fromBackend(String raw) {
+    return raw.trim().toLowerCase() == 'ingreso'
+        ? TransactionType.ingreso
+        : TransactionType.egreso;
+  }
 }
 
-/// Historial y sus filtrosde Movimientos `TransactionsScreen`.
+/// historial y sus filtros de ovimientos `TransactionsScreen`
 enum TransactionHistoryFilter {
   todos,
   soloEgresos,
@@ -104,8 +124,8 @@ enum TransactionHistoryFilter {
   ahorro,
 }
 
-/// Guarda el presupuesto mensual base (ej. 2400) y los porcentajes configurables (ej. 50/30/20).
-/// Está pensado como variable para que después se cargue y guarde directo desde la base de datos.
+/// guarada el presupuesto y %
+/// como variables para enviarlo más fácil a la DB
 class BudgetConfig {
   final double monthlyIncome;
   final int needsPercent;
@@ -120,6 +140,28 @@ class BudgetConfig {
     this.savingsPercent = 20,
     this.currencyCode = 'MXN',
   });
+
+  // construye el presupuesto desde el json de GET/PUT /api/budget
+  factory BudgetConfig.fromJson(Map<String, dynamic> json) {
+    return BudgetConfig(
+      monthlyIncome: (json['monthly_income'] as num?)?.toDouble() ?? 2400.0,
+      needsPercent: (json['needs_percent'] as num?)?.toInt() ?? 50,
+      wantsPercent: (json['wants_percent'] as num?)?.toInt() ?? 30,
+      savingsPercent: (json['savings_percent'] as num?)?.toInt() ?? 20,
+      currencyCode: (json['currency_code'] as String?) ?? 'MXN',
+    );
+  }
+
+  // serializa el presupuesto completo a formato json
+  Map<String, dynamic> toJson() {
+    return {
+      'monthly_income': monthlyIncome,
+      'needs_percent': needsPercent,
+      'wants_percent': wantsPercent,
+      'savings_percent': savingsPercent,
+      'currency_code': currencyCode,
+    };
+  }
 
   int get totalPercent => needsPercent + wantsPercent + savingsPercent;
   bool get isValidPercentSplit => totalPercent == 100;
@@ -159,7 +201,7 @@ class BudgetConfig {
   }
 }
 
-/// Cards las 3 categorias `DashboardScreen`.
+/// cards categorias
 class CategoryBudgetSummary {
   final BudgetCategory category;
   final int targetPercent;
@@ -191,6 +233,8 @@ class TransactionItem {
   final String paymentMethod;
   final DateTime createdAt;
   final String sourceLabel;
+  // true cuando gemini marca traspasos o pagos propios como IGNORAR
+  final bool isIgnored;
 
   const TransactionItem({
     required this.id,
@@ -201,10 +245,32 @@ class TransactionItem {
     required this.paymentMethod,
     required this.createdAt,
     this.sourceLabel = 'Manual',
+    this.isIgnored = false,
   });
+
+  // mapea una fila de sqlite o respuesta ia a TransactionItem
+  factory TransactionItem.fromJson(Map<String, dynamic> json) {
+    final String rawCategory = (json['categoria'] ?? 'Necesidades')
+        .toString()
+        .trim();
+    final bool ignored = rawCategory.toUpperCase() == 'IGNORAR';
+
+    return TransactionItem(
+      id: json['id']?.toString() ?? '',
+      amount: (json['monto'] as num?)?.toDouble() ?? 0.0,
+      concept: (json['concepto'] ?? '').toString(),
+      category: BudgetCategory.fromBackend(rawCategory),
+      type: TransactionType.fromBackend((json['tipo'] ?? 'Gasto').toString()),
+      paymentMethod: (json['metodo_pago'] ?? 'Efectivo').toString(),
+      createdAt:
+          DateTime.tryParse((json['fecha'] ?? '').toString()) ?? DateTime.now(),
+      sourceLabel: (json['source'] ?? 'Manual').toString(),
+      isIgnored: ignored,
+    );
+  }
 }
 
-/// Resumen completo del Dashboard calculado automáticamente combinando el presupuesto (`BudgetConfig`) con la lista de movimientos (`List<TransactionItem>`).
+/// Resumen completo del Dashboard
 class DashboardSummary {
   final BudgetConfig config;
   final double totalNetSpent;
@@ -223,7 +289,7 @@ class DashboardSummary {
   });
 }
 
-/// Estado de la conexión con Tailscale que se muestra en el banner rojo
+//estado de conexion
 
 class ServerConnectionStatus {
   final bool isConnected;

@@ -247,24 +247,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: const [
                       TextSpan(
                         text:
-                            'Toda transmisión de datos viaja exclusivamente sobre la red cifrada WireGuard de Tailscale utilizando credenciales ofuscadas en binario (',
+                            'Toda transmisión de datos viaja sobre tu túnel cifrado WireGuard de Tailscale hacia ',
                       ),
                       TextSpan(
-                        text: 'Env.apiUrl',
+                        text: 'ENDPOINT_API',
                         style: TextStyle(
                           fontFamily: 'monospace',
                           color: FinanceAccentColors.skyHighlight,
                         ),
                       ),
-                      TextSpan(text: ' y '),
+                      TextSpan(text: ' autenticando cada petición con '),
                       TextSpan(
-                        text: 'Env.apiToken',
+                        text: 'Firebase ID Token',
                         style: TextStyle(
                           fontFamily: 'monospace',
                           color: FinanceAccentColors.skyHighlight,
                         ),
                       ),
-                      TextSpan(text: ').'),
+                      TextSpan(text: '.'),
                     ],
                   ),
                 ),
