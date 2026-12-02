@@ -8,7 +8,7 @@ import 'package:gemini_app/presentation/providers/finance/finance_template_provi
 import 'package:gemini_app/presentation/widgets/finance_scaffold.dart';
 
 
-// Lee el presupuesto base y los porcentajes (50/30/20) desde Riverpod y recalcula la vista previa en vivo.
+// ajustes de red, presupuesto y seguridad
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -81,7 +81,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  void _applyTemplateBudget(BudgetConfig currentConfig) {
+  // prueba latencia contra /api/health
+  Future<void> _testLatency() async {
+    final result =
+        await ref.read(financeControllerProvider.notifier).checkLatency();
+    if (!mounted) return;
+    _showSnackBar(result.message, isError: !result.isOnline);
+  }
+
+  // guarda presupuesto y porcentajes en sqlite
+  Future<void> _saveBudget(BudgetConfig currentConfig) async {
     final income = _draftIncome;
     final needsPct = _parsePercent(_needsPctCtrl, currentConfig.needsPercent);
     final wantsPct = _parsePercent(_wantsPctCtrl, currentConfig.wantsPercent);
@@ -103,19 +112,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return;
     }
 
-    ref.read(budgetConfigProvider.notifier).updateConfig(
-          monthlyIncome: income,
-          needsPercent: needsPct,
-          wantsPercent: wantsPct,
-          savingsPercent: savingsPct,
-        );
-
-    _showSnackBar(
-      'Topes actualizados en plantilla (${formatCurrency(income, decimals: 0)} • $needsPct/$wantsPct/$savingsPct). Pendiente persistir en BD.',
+    FocusScope.of(context).unfocus();
+    final updated = currentConfig.copyWith(
+      monthlyIncome: income,
+      needsPercent: needsPct,
+      wantsPercent: wantsPct,
+      savingsPercent: savingsPct,
     );
+
+    try {
+      await ref.read(financeControllerProvider.notifier).saveBudget(updated);
+      if (!mounted) return;
+      _showSnackBar(
+        'Topes guardados en TrueNAS (${formatCurrency(income, decimals: 0)} • $needsPct/$wantsPct/$savingsPct).',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    }
   }
 
-  /// Pide confirmación al usuario y cierra la sesión activa de Firebase Authentication.
+  // confirma y cierra sesion
   Future<void> _confirmAndSignOut() async {
     if (_signingOut) return;
 
@@ -163,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     setState(() => _isSigningOut = true);
     try {
-      // Al cerrar sesión en Firebase, GoRouter redirige automáticamente a `/login`.
+      // al cerrar sesion, gorouter redirige a /login
       await FirebaseAuth.instance.signOut();
     } catch (_) {
       if (!mounted) return;
@@ -180,6 +200,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final config = ref.watch(budgetConfigProvider);
     final connection = ref.watch(connectionStatusProvider);
+    final actionState = ref.watch(financeControllerProvider);
+
+    // sincroniza campos cuando cambia configuracion remota
+    ref.listen<BudgetConfig>(budgetConfigProvider, (prev, next) {
+      final newIncome = _formatInputNumber(next.monthlyIncome);
+      if (_budgetCtrl.text != newIncome) _budgetCtrl.text = newIncome;
+      if (_needsPctCtrl.text != '${next.needsPercent}') {
+        _needsPctCtrl.text = '${next.needsPercent}';
+      }
+      if (_wantsPctCtrl.text != '${next.wantsPercent}') {
+        _wantsPctCtrl.text = '${next.wantsPercent}';
+      }
+      if (_savingsPctCtrl.text != '${next.savingsPercent}') {
+        _savingsPctCtrl.text = '${next.savingsPercent}';
+      }
+    });
 
     final double previewIncome = _draftIncome;
     final int needsPct = _parsePercent(_needsPctCtrl, config.needsPercent);
@@ -214,7 +250,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Tarjeta 1: Conectividad Privada Tailscale (Zero-Trust)
+          // tarjeta de conectividad tailscale
           FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,9 +311,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       child: SizedBox(
                         height: 48,
                         child: OutlinedButton.icon(
-                          onPressed: () => _showSnackBar(
-                            'Prueba de latencia pendiente de conectar con el backend.',
-                          ),
+                          onPressed: actionState.isCheckingLatency
+                              ? null
+                              : _testLatency,
                           style: OutlinedButton.styleFrom(
                             backgroundColor: colorScheme.surfaceContainerHighest
                                 .withValues(alpha: 0.35),
@@ -291,13 +327,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          icon: const Icon(
-                            Icons.network_check_rounded,
-                            size: 20,
-                          ),
-                          label: const Text(
-                            'Probar Latencia',
-                            style: TextStyle(
+                          icon: actionState.isCheckingLatency
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.network_check_rounded,
+                                  size: 20,
+                                ),
+                          label: Text(
+                            actionState.isCheckingLatency
+                                ? 'Probando...'
+                                : 'Probar Latencia',
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -349,7 +395,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Tarjeta 2: Presupuesto Mensual Base (Regla 50/30/20 configurable)
+          // tarjeta de presupuesto base
           FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -479,7 +525,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
 
-                // Editor desplegable para modificar los porcentajes (50 / 30 / 20) y validar que sumen 100%
+                // editor de porcentajes
                 if (_showPercentEditor) ...[
                   const SizedBox(height: 14),
                   Row(
@@ -540,7 +586,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
                 const SizedBox(height: 14),
 
-                // Vista previa en 3 columnas que recalcula al instante cuánto toca a Necesidades, Gustos y Ahorro
+                // vista previa por categoria
                 Row(
                   children: [
                     Expanded(
@@ -579,8 +625,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SizedBox(
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: validSum
-                        ? () => _applyTemplateBudget(config)
+                    onPressed: (validSum && !actionState.isSavingBudget)
+                        ? () => _saveBudget(config)
                         : null,
                     style: FilledButton.styleFrom(
                       backgroundColor: FinanceAccentColors.primaryBlue,
@@ -590,10 +636,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       elevation: 0,
                     ),
-                    icon: const Icon(Icons.save_outlined, size: 20),
-                    label: const Text(
-                      'Guardar Topes',
-                      style: TextStyle(
+                    icon: actionState.isSavingBudget
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 20),
+                    label: Text(
+                      actionState.isSavingBudget
+                          ? 'Guardando...'
+                          : 'Guardar Topes',
+                      style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -605,7 +662,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Tarjeta 3: Arquitectura Aislada y Anti-Explotación de IA
+          // tarjeta de seguridad ia
           FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -653,7 +710,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Botón de cierre de sesión al final de Seguridad y Ajustes
+          // boton cerrar sesion
           SizedBox(
             height: 50,
             child: OutlinedButton.icon(

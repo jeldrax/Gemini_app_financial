@@ -6,24 +6,119 @@ import 'package:gemini_app/presentation/widgets/finance_scaffold.dart';
 import 'package:gemini_app/presentation/widgets/transaction_list_tile.dart';
 import 'package:go_router/go_router.dart';
 
-// ,todos los montos, porcentajes, barras de progreso y últimos movimientos se leen desde Riverpod, así que al conectar el backend/BD solo habrá que llenar los providers y la pantalla se actualizará sola
-class DashboardScreen extends ConsumerWidget {
+// resumen principal desde riverpod
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
-  void _showTemplateNotice(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(message),
+  @override
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // sincroniza al abrir si falta conexion
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final conn = ref.read(connectionStatusProvider);
+      if (!conn.isConnected && !conn.isChecking) {
+        ref.read(financeControllerProvider.notifier).syncAll();
+      }
+    });
+  }
+
+  // snackbar unico de estado
+  void _showSnackBar(String message, {bool isError = false}) {
+    final colorScheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: isError ? colorScheme.errorContainer : null,
+          content: Text(
+            message,
+            style: isError
+                ? TextStyle(color: colorScheme.onErrorContainer)
+                : null,
+          ),
+        ),
+      );
+  }
+
+  // sincronizacion manual
+  Future<void> _syncNow() async {
+    final bool ok =
+        await ref.read(financeControllerProvider.notifier).syncAll();
+    if (!mounted) return;
+    if (ok) {
+      _showSnackBar('Datos sincronizados con tu servidor TrueNAS.');
+    } else {
+      _showSnackBar(
+        'No se pudo conectar con TrueNAS. Verifica Tailscale.',
+        isError: true,
+      );
+    }
+  }
+
+  // confirma y borra movimiento
+  Future<void> _confirmDelete(TransactionItem item) async {
+    final colorScheme = Theme.of(context).colorScheme;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        title: const Text('Eliminar movimiento'),
+        content: Text(
+          '¿Deseas eliminar "${item.concept}" (${formatCurrency(item.amount)})? Se recalculará tu balance mensual.',
+          style: TextStyle(color: colorScheme.onSurfaceVariant, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: FinanceAccentColors.expenseActiveBg,
+              foregroundColor: FinanceAccentColors.expenseActiveText,
+            ),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: const Text('Eliminar'),
+          ),
+        ],
       ),
     );
+
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(financeControllerProvider.notifier)
+          .deleteTransaction(item.id);
+      if (!mounted) return;
+      _showSnackBar('Movimiento eliminado y saldo actualizado.');
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final summary = ref.watch(dashboardSummaryProvider);
     final connection = ref.watch(connectionStatusProvider);
     final transactions = ref.watch(transactionsProvider);
+    final actionState = ref.watch(financeControllerProvider);
 
     return FinanceScaffold(
       activeTab: FinanceNavTab.dashboard,
@@ -33,11 +128,8 @@ class DashboardScreen extends ConsumerWidget {
           if (!connection.isConnected) ...[
             _OfflineStatusBanner(
               message: connection.statusMessage,
-              isSyncing: connection.isChecking,
-              onSyncPressed: () => _showTemplateNotice(
-                context,
-                'Sincronización pendiente de conectar con el backend.',
-              ),
+              isSyncing: connection.isChecking || actionState.isSyncing,
+              onSyncPressed: _syncNow,
             ),
             const SizedBox(height: 16),
           ],
@@ -97,8 +189,15 @@ class DashboardScreen extends ConsumerWidget {
                     context,
                   ).colorScheme.outlineVariant.withValues(alpha: 0.4),
                 ),
-                itemBuilder: (context, index) =>
-                    TransactionListTile(item: transactions[index]),
+                itemBuilder: (context, index) {
+                  final item = transactions[index];
+                  return TransactionListTile(
+                    item: item,
+                    onDelete: item.id.isEmpty
+                        ? null
+                        : () => _confirmDelete(item),
+                  );
+                },
               ),
             ),
         ],
@@ -165,10 +264,19 @@ class _OfflineStatusBanner extends StatelessWidget {
               ),
               minimumSize: const Size(0, 40),
             ),
-            icon: const Icon(Icons.sync_rounded, size: 16),
-            label: const Text(
-              'Sincronizar',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            icon: isSyncing
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: FinanceAccentColors.offlineBannerText,
+                    ),
+                  )
+                : const Icon(Icons.sync_rounded, size: 16),
+            label: Text(
+              isSyncing ? 'Sincronizando...' : 'Sincronizar',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
         ],

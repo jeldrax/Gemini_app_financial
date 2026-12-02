@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gemini_app/infrastructure/models/finance_models.dart';
@@ -5,7 +7,7 @@ import 'package:gemini_app/presentation/providers/finance/finance_template_provi
 import 'package:gemini_app/presentation/widgets/finance_scaffold.dart';
 import 'package:gemini_app/presentation/widgets/transaction_list_tile.dart';
 
-//Los porcentajes de categoría y el historial filtrado se actualizan automáticamente desde Riverpod
+// captura ia, registro manual e historial
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
@@ -29,21 +31,225 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   BudgetCategory _selectedCategory = BudgetCategory.necesidades;
   String _selectedMethod = _paymentMethods.first;
 
+  bool _isRecording = false;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
+
   @override
   void dispose() {
+    _recordTimer?.cancel();
     _aiTextCtrl.dispose();
     _amountCtrl.dispose();
     _conceptCtrl.dispose();
     super.dispose();
   }
 
-  void _showTemplateNotice(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(message),
+  // snackbar unico de estado
+  void _showSnackBar(String message, {bool isError = false}) {
+    final colorScheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: isError ? colorScheme.errorContainer : null,
+          content: Text(
+            message,
+            style: isError
+                ? TextStyle(color: colorScheme.onErrorContainer)
+                : null,
+          ),
+        ),
+      );
+  }
+
+  // formatea segundos a mm:ss
+  String _formatElapsed(int totalSeconds) {
+    final mins = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  // inicia o detiene grabacion y purga temporal
+  Future<void> _toggleVoiceRecording() async {
+    final recorder = ref.read(voiceRecorderServiceProvider);
+
+    if (!_isRecording) {
+      final started = await recorder.startRecording();
+      if (!mounted) return;
+      if (!started) {
+        _showSnackBar(
+          'Permiso de micrófono denegado en Android.',
+          isError: true,
+        );
+        return;
+      }
+      _recordTimer?.cancel();
+      setState(() {
+        _isRecording = true;
+        _recordSeconds = 0;
+      });
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _recordSeconds++);
+      });
+      return;
+    }
+
+    _recordTimer?.cancel();
+    setState(() => _isRecording = false);
+    String? audioPath;
+    try {
+      audioPath = await recorder.stopRecording();
+      if (audioPath == null || audioPath.isEmpty) {
+        if (mounted) {
+          _showSnackBar('No se capturó audio suficiente.', isError: true);
+        }
+        return;
+      }
+      final item = await ref
+          .read(financeControllerProvider.notifier)
+          .ingestVoice(audioPath);
+      if (!mounted) return;
+      if (item.isIgnored) {
+        _showSnackBar(
+          'Movimiento omitido por regla antiduplicidad (${item.concept}).',
+        );
+      } else {
+        _showSnackBar(
+          'Voz registrada: ${item.concept} (${formatCurrency(item.amount)}).',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    } finally {
+      await recorder.purgeTemporaryAudio(audioPath);
+    }
+  }
+
+  // envia texto libre a gemini
+  Future<void> _submitAiText() async {
+    final text = _aiTextCtrl.text.trim();
+    if (text.length < 3) {
+      _showSnackBar('Describe el movimiento antes de analizar.', isError: true);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    try {
+      final item = await ref
+          .read(financeControllerProvider.notifier)
+          .ingestText(text);
+      if (!mounted) return;
+      if (item.isIgnored) {
+        _showSnackBar(
+          'Omitido por regla antiduplicidad (IGNORAR): ${item.concept}.',
+        );
+      } else {
+        _aiTextCtrl.clear();
+        _showSnackBar(
+          'Registrado con IA: ${item.concept} (${formatCurrency(item.amount)}).',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    }
+  }
+
+  // guarda movimiento manual exacto
+  Future<void> _submitManual() async {
+    final parsed =
+        double.tryParse(_amountCtrl.text.trim().replaceAll(',', '.'));
+    final concept = _conceptCtrl.text.trim();
+
+    if (parsed == null || parsed <= 0) {
+      _showSnackBar('Ingresa un monto mayor a 0.', isError: true);
+      return;
+    }
+    if (concept.length < 2) {
+      _showSnackBar('El concepto debe tener al menos 2 letras.', isError: true);
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    try {
+      await ref
+          .read(financeControllerProvider.notifier)
+          .addManualTransaction(
+            amount: parsed,
+            concept: concept,
+            category: _selectedCategory,
+            type: _selectedType,
+            paymentMethod: _selectedMethod,
+          );
+      if (!mounted) return;
+      _amountCtrl.clear();
+      _conceptCtrl.clear();
+      _showSnackBar('Movimiento guardado en TrueNAS.');
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    }
+  }
+
+  // confirma y borra movimiento
+  Future<void> _confirmDelete(TransactionItem item) async {
+    final colorScheme = Theme.of(context).colorScheme;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        title: const Text('Eliminar movimiento'),
+        content: Text(
+          '¿Deseas eliminar "${item.concept}" (${formatCurrency(item.amount)})?',
+          style: TextStyle(color: colorScheme.onSurfaceVariant, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: FinanceAccentColors.expenseActiveBg,
+              foregroundColor: FinanceAccentColors.expenseActiveText,
+            ),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: const Text('Eliminar'),
+          ),
+        ],
       ),
     );
+
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(financeControllerProvider.notifier)
+          .deleteTransaction(item.id);
+      if (!mounted) return;
+      _showSnackBar('Movimiento eliminado.');
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    }
   }
 
   String _filterLabel(
@@ -72,6 +278,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final budgetConfig = ref.watch(budgetConfigProvider);
     final activeFilter = ref.watch(transactionFilterProvider);
     final filteredTransactions = ref.watch(filteredTransactionsProvider);
+    final actionState = ref.watch(financeControllerProvider);
 
     return FinanceScaffold(
       activeTab: FinanceNavTab.movements,
@@ -98,7 +305,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // 1. Captura Rápida con IA (Voz o Texto Libre)
+          // captura rapida con ia
           FinanceCard(
             borderColor: FinanceAccentColors.primaryBlue.withValues(alpha: 0.38),
             child: Column(
@@ -108,18 +315,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Material(
-                      color: FinanceAccentColors.primaryBlue,
+                      color: _isRecording
+                          ? FinanceAccentColors.expenseActiveBg
+                          : FinanceAccentColors.primaryBlue,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: () => _showTemplateNotice(
-                          'Dictado de voz pendiente de conectar con Gemini.',
-                        ),
-                        child: const SizedBox(
+                        onTap: actionState.isAnalyzingAi
+                            ? null
+                            : _toggleVoiceRecording,
+                        child: SizedBox(
                           width: 48,
                           height: 48,
                           child: Icon(
-                            Icons.mic_rounded,
+                            _isRecording
+                                ? Icons.stop_rounded
+                                : Icons.mic_rounded,
                             color: Colors.white,
                             size: 24,
                           ),
@@ -142,11 +353,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Dicta o escribe en lenguaje natural y Gemini clasificará el monto y la categoría ${budgetConfig.compactSplitLabel}.',
+                            _isRecording
+                                ? 'Grabando nota de voz... ${_formatElapsed(_recordSeconds)} (toca Stop para enviar)'
+                                : 'Dicta o escribe en lenguaje natural y Gemini clasificará el monto y la categoría ${budgetConfig.compactSplitLabel}.',
                             style: TextStyle(
                               fontSize: 12.5,
                               height: 1.4,
-                              color: colorScheme.onSurfaceVariant,
+                              color: _isRecording
+                                  ? FinanceAccentColors.offlineBannerIcon
+                                  : colorScheme.onSurfaceVariant,
+                              fontWeight: _isRecording
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
                             ),
                           ),
                         ],
@@ -157,6 +375,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _aiTextCtrl,
+                  enabled: !actionState.isAnalyzingAi && !_isRecording,
                   style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
                   decoration: _fieldDecoration(
                     colorScheme: colorScheme,
@@ -172,9 +391,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 SizedBox(
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: () => _showTemplateNotice(
-                      'Análisis con Gemini pendiente de conectar al backend.',
-                    ),
+                    onPressed: (actionState.isAnalyzingAi || _isRecording)
+                        ? null
+                        : _submitAiText,
                     style: FilledButton.styleFrom(
                       backgroundColor: FinanceAccentColors.primaryBlue,
                       foregroundColor: Colors.white,
@@ -183,10 +402,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       ),
                       elevation: 0,
                     ),
-                    icon: const Icon(Icons.bolt_rounded, size: 20),
-                    label: const Text(
-                      'Analizar IA',
-                      style: TextStyle(
+                    icon: actionState.isAnalyzingAi
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.bolt_rounded, size: 20),
+                    label: Text(
+                      actionState.isAnalyzingAi
+                          ? 'Analizando con Gemini...'
+                          : 'Analizar IA',
+                      style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -198,7 +428,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // 2. Registro Manual Exacto
+          // registro manual exacto
           FinanceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -238,7 +468,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Selector entre Egreso e Ingreso
+                // selector egreso / ingreso
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
@@ -284,7 +514,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Campo para ingresar el monto numérico
+                // campo de monto
                 TextField(
                   controller: _amountCtrl,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -348,7 +578,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Campo para escribir el concepto
+                // campo de concepto
                 TextField(
                   controller: _conceptCtrl,
                   style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
@@ -364,7 +594,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Chips de categoría (toman sus porcentajes dinámicamente de BudgetConfig)
+                // chips de categoria
                 Text(
                   'Categoría ${budgetConfig.compactSplitLabel}',
                   style: TextStyle(
@@ -389,7 +619,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Chips del método de pago
+                // chips de metodo de pago
                 Text(
                   'Método',
                   style: TextStyle(
@@ -414,13 +644,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // Botón de guardar el movimiento
+                // boton guardar movimiento
                 SizedBox(
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: () => _showTemplateNotice(
-                      'Guardado pendiente de conectar con la base de datos.',
-                    ),
+                    onPressed: actionState.isSubmittingTransaction
+                        ? null
+                        : _submitManual,
                     style: FilledButton.styleFrom(
                       backgroundColor: FinanceAccentColors.primaryBlue,
                       foregroundColor: Colors.white,
@@ -429,13 +659,24 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       ),
                       elevation: 0,
                     ),
-                    icon: const Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 20,
-                    ),
-                    label: const Text(
-                      'Guardar Movimiento',
-                      style: TextStyle(
+                    icon: actionState.isSubmittingTransaction
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 20,
+                          ),
+                    label: Text(
+                      actionState.isSubmittingTransaction
+                          ? 'Guardando...'
+                          : 'Guardar Movimiento',
+                      style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -447,7 +688,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
           const SizedBox(height: 22),
 
-          // 3. Filtrar Historial & Resultados Dinámicos
+          // filtros e historial
           Text(
             'FILTRAR HISTORIAL',
             style: TextStyle(
@@ -532,8 +773,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   height: 1,
                   color: colorScheme.outlineVariant.withValues(alpha: 0.4),
                 ),
-                itemBuilder: (context, index) =>
-                    TransactionListTile(item: filteredTransactions[index]),
+                itemBuilder: (context, index) {
+                  final item = filteredTransactions[index];
+                  return TransactionListTile(
+                    item: item,
+                    onDelete: item.id.isEmpty
+                        ? null
+                        : () => _confirmDelete(item),
+                  );
+                },
               ),
             ),
         ],
