@@ -232,11 +232,11 @@ class FinanceApiClient {
     }
   }
 
-  // sube audio .m4a como multipart para procesarlo con gemini en memoria
+  // sube audio .m4a (MIME estandar audio/mp4) como multipart para procesarlo con gemini
   Future<TransactionItem> ingestVoice(String audioFilePath) async {
     try {
       final FormData formData = FormData.fromMap({
-        'mime_type': 'audio/m4a',
+        'mime_type': 'audio/mp4',
         'audio': await MultipartFile.fromFile(
           audioFilePath,
           filename: 'voice.m4a',
