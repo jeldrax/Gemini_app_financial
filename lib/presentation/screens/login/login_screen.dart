@@ -184,73 +184,30 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // abre dialogo seguro para recuperar contrasena
   Future<void> _forgotPassword() async {
-    final resetCtrl = TextEditingController(text: _emailCtrl.text.trim());
-    String? dialogError;
-    final colorScheme = Theme.of(context).colorScheme;
+    FocusManager.instance.primaryFocus?.unfocus();
 
     final confirmedEmail = await showDialog<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: colorScheme.outlineVariant),
-          ),
-          title: const Text('Recuperar contraseña'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Ingresa el correo asociado a tu cuenta para enviarte un enlace de restablecimiento.',
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: resetCtrl,
-                keyboardType: TextInputType.emailAddress,
-                autofocus: true,
-                decoration: _buildInputDecoration(
-                  colorScheme: colorScheme,
-                  hintText: 'nombre@ejemplo.com',
-                  errorText: dialogError,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+      useRootNavigator: true,
+      builder: (_) => _ForgotPasswordDialog(
+        initialEmail: _emailCtrl.text.trim(),
+        isValidEmail: _isValidEmail,
+        decorationBuilder: ({
+          required ColorScheme colorScheme,
+          required String hintText,
+          String? errorText,
+        }) =>
+            _buildInputDecoration(
+              colorScheme: colorScheme,
+              hintText: hintText,
+              errorText: errorText,
             ),
-            FilledButton(
-              onPressed: () {
-                final candidate = resetCtrl.text.trim();
-                if (!_isValidEmail(candidate)) {
-                  setDialogState(() {
-                    dialogError = 'Ingresa un correo válido';
-                  });
-                  return;
-                }
-                Navigator.pop(ctx, candidate);
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: _ctaBackground,
-                foregroundColor: _ctaForeground,
-                shape: const StadiumBorder(),
-              ),
-              child: const Text(
-                'Enviar',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
+        ctaBackground: _ctaBackground,
+        ctaForeground: _ctaForeground,
       ),
     );
-
-    resetCtrl.dispose();
 
     if (confirmedEmail == null || !mounted) return;
 
@@ -669,5 +626,117 @@ class _VaultEmblemPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _VaultEmblemPainter oldDelegate) {
     return oldDelegate.color != color;
+  }
+}
+
+// dialogo con ciclo de vida propio para evitar dispose prematuro
+class _ForgotPasswordDialog extends StatefulWidget {
+  final String initialEmail;
+  final bool Function(String) isValidEmail;
+  final InputDecoration Function({
+    required ColorScheme colorScheme,
+    required String hintText,
+    String? errorText,
+  })
+  decorationBuilder;
+  final Color ctaBackground;
+  final Color ctaForeground;
+
+  const _ForgotPasswordDialog({
+    required this.initialEmail,
+    required this.isValidEmail,
+    required this.decorationBuilder,
+    required this.ctaBackground,
+    required this.ctaForeground,
+  });
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _resetCtrl;
+  String? _dialogError;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetCtrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _resetCtrl.dispose();
+    super.dispose();
+  }
+
+  // valida correo y devuelve el valor al cerrar
+  void _submit() {
+    final candidate = _resetCtrl.text.trim();
+    if (!widget.isValidEmail(candidate)) {
+      setState(() => _dialogError = 'Ingresa un correo válido');
+      return;
+    }
+    Navigator.of(context).pop(candidate);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      title: const Text('Recuperar contraseña'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Ingresa el correo asociado a tu cuenta para enviarte un enlace de restablecimiento.',
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _resetCtrl,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) {
+                if (_dialogError != null) {
+                  setState(() => _dialogError = null);
+                }
+              },
+              onSubmitted: (_) => _submit(),
+              decoration: widget.decorationBuilder(
+                colorScheme: colorScheme,
+                hintText: 'nombre@ejemplo.com',
+                errorText: _dialogError,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: widget.ctaBackground,
+            foregroundColor: widget.ctaForeground,
+            shape: const StadiumBorder(),
+          ),
+          child: const Text(
+            'Enviar',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
   }
 }

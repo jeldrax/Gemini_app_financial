@@ -40,9 +40,17 @@ dev_dependencies:
   riverpod_generator: ^4.0.10
   build_runner: ^2.17.1
   riverpod_lint: ^3.2.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/
     - .env
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/app_icon.png"
+  adaptive_icon_background: "#0F172A"
+  adaptive_icon_foreground: "assets/app_icon.png"
